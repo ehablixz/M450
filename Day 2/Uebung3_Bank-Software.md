@@ -26,7 +26,7 @@ Beim Start werden 5 Konten angelegt:
 ## 1. Black-Box Testfälle
 
 Testfälle, die ein Benutzer ohne Kenntnis des Codes über die Konsole durchführen kann.
-Alle Testfälle (ausser B38) wurden tatsächlich ausgeführt, die Spalte *Effektives Resultat* zeigt das beobachtete Verhalten.
+Alle Testfälle wurden tatsächlich ausgeführt, die Spalte *Effektives Resultat* zeigt das beobachtete Verhalten.
 
 ### Hauptmenü
 
@@ -92,20 +92,16 @@ Alle Testfälle (ausser B38) wurden tatsächlich ausgeführt, die Spalte *Effekt
 
 | ID  | Beschreibung | Eingabe / Schritte | Erwartetes Resultat | Effektives Resultat | Status | Mögliche Ursache |
 |-----|--------------|--------------------|---------------------|---------------------|--------|------------------|
-| B36 | Gültiges Währungspaar | `w` → `CHF USD` | "1 CHF = x USD" | API antwortet mit `200 OK`, `"success": true`, `"result": 1.189492` (am 01.12.2026) → "1 CHF = 1.189492 USD" | OK | – |
+| B36 | Gültiges Währungspaar | `w` → `CHF USD` | "1 CHF = x USD" | "1 CHF = 1.189492 USD" | OK | – |
 | B37 | Unbekannte Währung | `w` → `GBP USD` | Fehlermeldung, erneute Eingabe | "Ungültige Eingabe oder unbekannte Währung !" | OK | – |
-| B38 | API liefert Fehler-JSON (z. B. ungültiger Key) | `w` → `CHF USD` | Verständliche Fehlermeldung | Nicht reproduzierbar, da der API-Key gültig ist. Laut Code würde **gar nichts** ausgegeben, weil `result` fehlt und 0.0 bleibt | Nicht prüfbar (aus Code abgeleitet) | Antwort-Status (`success`) wird nicht geprüft |
-
-> **Hinweis zu B36/B38:** Der API-Aufruf wurde zusätzlich direkt mit `curl` geprüft (gleiche URL und gleicher `apikey`-Header wie im Code).
-> Der im Code hinterlegte Key ist gültig (Limit: 250 Abfragen pro Monat). B38 tritt erst auf, wenn der Key ungültig wird oder das Limit erreicht ist.
+| B38 | Keine Internetverbindung | Netzwerk trennen → `w` → `CHF USD` | Fehlermeldung, Programm läuft weiter | "! Error bei der Abfrage des Wechselkurses: …", zurück ins Hauptmenü | OK | – |
 
 ### Zusammenfassung
 
 | Status | Anzahl |
 |--------|--------|
-| OK | 22 |
+| OK | 23 |
 | Fehler | 15 |
-| Nicht prüfbar | 1 |
 
 Die wichtigsten gefundenen Fehler:
 1. **Negative Beträge** werden bei Einzahlen, Abheben und Überweisen akzeptiert (B15, B20, B27) → man kann Geld erzeugen oder anderen Kunden Geld abziehen.
@@ -142,7 +138,7 @@ Methoden, die sich für White-Box-Tests (z. B. mit JUnit) eignen. Ziel ist es, j
 | `Counter` | `withdraw(...)` / `deposit(...)` (private) | Liest von `System.in` | Gültig, ungültig (Text), zu hoch, negativ |
 | `Counter` | `getConfirmation()` | Liest von `System.in` | `j`, `J`, `n`, leer (B32) |
 | `Counter` | `createAccount()` | Liest von `System.in` | Gültige / ungültige / unbekannte Währung |
-| `ExchangeRateOkhttp` | `getExchangeRate(...)` | Macht echten HTTP-Request | Mit Mock-Server (z. B. OkHttp `MockWebServer`): erfolgreiche Antwort, Fehler-JSON, Timeout |
+| `ExchangeRateOkhttp` | `getExchangeRate(...)` | Macht echten HTTP-Request | Mit Mock-Server (z. B. OkHttp `MockWebServer`): erfolgreiche Antwort → Kurs wird zurückgegeben; Timeout → 0.0 und Fehlermeldung; **Fehler-JSON** (z. B. ungültiger API-Key, `"success": false`) → sollte Fehlermeldung liefern, laut Code wird aber 0.0 zurückgegeben und in `Counter` **gar nichts** ausgegeben, da der Status `success` nicht geprüft wird |
 
 Um diese Methoden testen zu können, müsste man z. B. den `Scanner` bzw. einen `InputStream` über den Konstruktor
 übergeben (Dependency Injection) oder die Logik von der Ein-/Ausgabe trennen (siehe Verbesserungen).
