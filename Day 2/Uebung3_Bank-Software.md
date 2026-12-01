@@ -26,7 +26,7 @@ Beim Start werden 5 Konten angelegt:
 ## 1. Black-Box Testfälle
 
 Testfälle, die ein Benutzer ohne Kenntnis des Codes über die Konsole durchführen kann.
-Alle Testfälle wurden tatsächlich ausgeführt, die Spalte *Effektives Resultat* zeigt das beobachtete Verhalten.
+Alle Testfälle (ausser B38) wurden tatsächlich ausgeführt, die Spalte *Effektives Resultat* zeigt das beobachtete Verhalten.
 
 ### Hauptmenü
 
@@ -68,7 +68,7 @@ Alle Testfälle wurden tatsächlich ausgeführt, die Spalte *Effektives Resultat
 
 | ID  | Beschreibung | Eingabe / Schritte | Erwartetes Resultat | Effektives Resultat | Status | Mögliche Ursache |
 |-----|--------------|--------------------|---------------------|---------------------|--------|------------------|
-| B22 | Überweisung USD → CHF | Konto `1` → `ü` → `3` → `100` | Konto 1: 1400 USD, Konto 3: +100 USD in CHF umgerechnet | Konto 1: 1400 USD, Konto 3: 23611 CHF (Kurs 1.11) | OK (Kurs fragwürdig) | Fixer Kurs im Code, real ist 1 USD < 1 CHF |
+| B22 | Überweisung USD → CHF | Konto `1` → `ü` → `3` → `100` | Konto 1: 1400 USD, Konto 3: +100 USD in CHF umgerechnet | Konto 1: 1400 USD, Konto 3: 23611 CHF (Kurs 1.11). Laut API (B36) ist 1 CHF = 1.19 USD, also 1 USD ≈ 0.84 CHF → korrekt wären ca. +84 CHF | Fehler | Fixe Kurse im Code sind vertauscht (USD→CHF 1.11 statt ≈ 0.84, CHF→USD 0.9 statt ≈ 1.19) |
 | B23 | Überweisung EUR → CHF | Konto `2` → `ü` → `3` → `100` | Betrag wird umgerechnet | "Es wurde keine Umrechnung vorgenommen", 100 EUR werden 1:1 als 100 CHF gutgeschrieben | **Fehler** | Nur 3 von 6 Währungspaaren implementiert |
 | B24 | Überweisung auf eigenes Konto | Konto `1` → `ü` → `1` | Fehlermeldung | "Bitte ein anderes Konto … auswählen!" | OK | – |
 | B25 | Überweisung auf nicht existierendes Konto | Konto `1` → `ü` → `99` | Fehlermeldung | "Ein Konto mit dieser Nummer ist nicht vorhanden!" | OK | – |
@@ -92,24 +92,25 @@ Alle Testfälle wurden tatsächlich ausgeführt, die Spalte *Effektives Resultat
 
 | ID  | Beschreibung | Eingabe / Schritte | Erwartetes Resultat | Effektives Resultat | Status | Mögliche Ursache |
 |-----|--------------|--------------------|---------------------|---------------------|--------|------------------|
-| B36 | Gültiges Währungspaar | `w` → `CHF USD` | "1 CHF = x USD" | "Error bei der Abfrage des Wechselkurses" | Fehler / nicht prüfbar | Externe API (apilayer) nicht erreichbar bzw. API-Key abgelaufen |
+| B36 | Gültiges Währungspaar | `w` → `CHF USD` | "1 CHF = x USD" | API antwortet mit `200 OK`, `"success": true`, `"result": 1.189492` (am 01.12.2026) → "1 CHF = 1.189492 USD" | OK | – |
 | B37 | Unbekannte Währung | `w` → `GBP USD` | Fehlermeldung, erneute Eingabe | "Ungültige Eingabe oder unbekannte Währung !" | OK | – |
-| B38 | API liefert Fehler-JSON (z. B. ungültiger Key) | `w` → `CHF USD` | Verständliche Fehlermeldung | Es wird **gar nichts** ausgegeben, weil `result` dann 0.0 ist | Fehler | Antwort-Status (`success`) wird nicht geprüft |
+| B38 | API liefert Fehler-JSON (z. B. ungültiger Key) | `w` → `CHF USD` | Verständliche Fehlermeldung | Nicht reproduzierbar, da der API-Key gültig ist. Laut Code würde **gar nichts** ausgegeben, weil `result` fehlt und 0.0 bleibt | Nicht prüfbar (aus Code abgeleitet) | Antwort-Status (`success`) wird nicht geprüft |
 
-> **Hinweis zu B36/B38:** In meiner Testumgebung war kein Zugriff auf `api.apilayer.com` möglich. Mit Internetzugriff ist
-> das Resultat abhängig davon, ob der im Code hinterlegte API-Key noch gültig ist.
+> **Hinweis zu B36/B38:** Der API-Aufruf wurde zusätzlich direkt mit `curl` geprüft (gleiche URL und gleicher `apikey`-Header wie im Code).
+> Der im Code hinterlegte Key ist gültig (Limit: 250 Abfragen pro Monat). B38 tritt erst auf, wenn der Key ungültig wird oder das Limit erreicht ist.
 
 ### Zusammenfassung
 
 | Status | Anzahl |
 |--------|--------|
 | OK | 22 |
-| Fehler | 16 |
+| Fehler | 15 |
+| Nicht prüfbar | 1 |
 
 Die wichtigsten gefundenen Fehler:
 1. **Negative Beträge** werden bei Einzahlen, Abheben und Überweisen akzeptiert (B15, B20, B27) → man kann Geld erzeugen oder anderen Kunden Geld abziehen.
 2. **Absturz bei leerer Eingabe** im Kontomenü und bei der Lösch-Bestätigung (B32, B33).
-3. **Fehlende Währungsumrechnung** für EUR → CHF, EUR → USD und CHF → EUR (B23).
+3. **Falsche bzw. fehlende Währungsumrechnung:** USD ↔ CHF mit vertauschten Kursen (B22), keine Umrechnung für EUR → CHF, EUR → USD und CHF → EUR (B23).
 
 ---
 
@@ -157,7 +158,7 @@ Um diese Methoden testen zu können, müsste man z. B. den `Scanner` bzw. einen 
 | 3 | Geld wird als `double` gespeichert (Rundungsfehler, z. B. `0.1 + 0.2 != 0.3`) | `BigDecimal` oder Beträge in Rappen als `long` speichern |
 | 4 | Logik und Konsolen-Ein-/Ausgabe sind vermischt (`Counter`, `Bank.print...`) → schwer testbar | Trennung in Service-Schicht (Logik) und UI-Schicht; `Scanner` per Konstruktor übergeben |
 | 5 | **API-Key ist im Quellcode hart codiert** (`ExchangeRateOkhttp`) | Key aus Umgebungsvariable oder Konfigurationsdatei lesen, nie ins Repository committen |
-| 6 | Fixe, teilweise fehlende und falsche Wechselkurse in `convertCurrency` | Kurse aus `ExchangeRateOkhttp` verwenden oder vollständige Kurstabelle (`Map`) für alle Paare |
+| 6 | Fixe, teilweise fehlende und vertauschte Wechselkurse in `convertCurrency` (USD→CHF 1.11, real ≈ 0.84) | Kurse aus `ExchangeRateOkhttp` verwenden oder vollständige Kurstabelle (`Map`) für alle Paare |
 | 7 | Fehlerbehandlung mit `catch (Exception e)` und `instanceof` | Spezifische Exceptions fangen (`NumberFormatException`, `AccountException`); `NoSuchElementException` (Ctrl+D) führt aktuell zu einer Endlosschleife |
 | 8 | Endlosschleifen ohne Abbruch bei zu hohem Betrag | Option zum Abbrechen anbieten (z. B. leere Eingabe = zurück) |
 | 9 | Unbekannte Währung wird still zu USD | Erneut nachfragen statt Default; `Currency.valueOf()` verwenden statt `switch` |
