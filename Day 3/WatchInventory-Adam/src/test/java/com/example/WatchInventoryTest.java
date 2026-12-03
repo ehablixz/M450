@@ -141,4 +141,42 @@ public class WatchInventoryTest {
 
         assertEquals(2, inventory.getStock("Speedmaster"));
     }
+
+    // ---------- getTotalValue ----------
+
+    @Test
+    public void getTotalValue_emptyInventory_isZero() {
+        assertEquals(0, inventory.getTotalValue(), DELTA);
+    }
+
+    @Test
+    public void getTotalValue_singleWatch_isPriceTimesStock() {
+        inventory.addWatch("Tissot", "PRX", 500, 4);
+
+        assertEquals(2000, inventory.getTotalValue(), DELTA);
+    }
+
+    @Test
+    public void getTotalValue_includesFirstWatch() {
+        inventory.addWatch("Tissot", "PRX", 500, 1);
+        inventory.addWatch("Omega", "Speedmaster", 6000, 1);
+
+        assertEquals(6500, inventory.getTotalValue(), DELTA);
+    }
+
+    @Test
+    public void getTotalValue_multipliesPriceByStock() {
+        inventory.addWatch("Tissot", "PRX", 500, 4);
+        inventory.addWatch("Omega", "Speedmaster", 6000, 2);
+
+        assertEquals(14000, inventory.getTotalValue(), DELTA);
+    }
+
+    @Test
+    public void getTotalValue_watchWithZeroStock_addsNothing() {
+        inventory.addWatch("Tissot", "PRX", 500, 2);
+        inventory.addWatch("Omega", "Speedmaster", 6000, 0);
+
+        assertEquals(1000, inventory.getTotalValue(), DELTA);
+    }
 }
