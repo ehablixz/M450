@@ -179,4 +179,60 @@ public class WatchInventoryTest {
 
         assertEquals(1000, inventory.getTotalValue(), DELTA);
     }
+
+    // ---------- applyDiscount ----------
+    // Der Preis wird über sellWatch(model, 1) gelesen, da es keinen Getter gibt.
+
+    @Test
+    public void applyDiscount_twentyPercent_reducesPrice() {
+        inventory.addWatch("Tissot", "PRX", 1000, 5);
+
+        inventory.applyDiscount("PRX", 20);
+
+        assertEquals(800, inventory.sellWatch("PRX", 1), DELTA);
+    }
+
+    @Test
+    public void applyDiscount_zeroPercent_keepsPrice() {
+        inventory.addWatch("Tissot", "PRX", 1000, 5);
+
+        inventory.applyDiscount("PRX", 0);
+
+        assertEquals(1000, inventory.sellWatch("PRX", 1), DELTA);
+    }
+
+    @Test
+    public void applyDiscount_hundredPercent_makesPriceZero() {
+        inventory.addWatch("Tissot", "PRX", 1000, 5);
+
+        inventory.applyDiscount("PRX", 100);
+
+        assertEquals(0, inventory.sellWatch("PRX", 1), DELTA);
+    }
+
+    @Test
+    public void applyDiscount_onlyAffectsGivenModel() {
+        inventory.addWatch("Tissot", "PRX", 1000, 5);
+        inventory.addWatch("Omega", "Speedmaster", 6000, 5);
+
+        inventory.applyDiscount("PRX", 50);
+
+        assertEquals(6000, inventory.sellWatch("Speedmaster", 1), DELTA);
+    }
+
+    @Test
+    public void applyDiscount_negativePercent_throws() {
+        inventory.addWatch("Tissot", "PRX", 1000, 5);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> inventory.applyDiscount("PRX", -1));
+    }
+
+    @Test
+    public void applyDiscount_overHundredPercent_throws() {
+        inventory.addWatch("Tissot", "PRX", 1000, 5);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> inventory.applyDiscount("PRX", 101));
+    }
 }
