@@ -71,4 +71,74 @@ public class WatchInventoryTest {
         // Ein Eintrag mit Bestand 5 -> 5 * 1000
         assertEquals(5000, inventory.getTotalValue(), DELTA);
     }
+
+    // ---------- sellWatch ----------
+
+    @Test
+    public void sellWatch_singleUnit_returnsPrice() {
+        inventory.addWatch("Omega", "Speedmaster", 6000, 5);
+
+        assertEquals(6000, inventory.sellWatch("Speedmaster", 1), DELTA);
+    }
+
+    @Test
+    public void sellWatch_multipleUnits_returnsPriceTimesQuantity() {
+        inventory.addWatch("Omega", "Speedmaster", 6000, 5);
+
+        assertEquals(18000, inventory.sellWatch("Speedmaster", 3), DELTA);
+    }
+
+    @Test
+    public void sellWatch_multipleUnits_reducesStockByQuantity() {
+        inventory.addWatch("Omega", "Speedmaster", 6000, 5);
+
+        inventory.sellWatch("Speedmaster", 3);
+
+        assertEquals(2, inventory.getStock("Speedmaster"));
+    }
+
+    @Test
+    public void sellWatch_entireStock_returnsTotalPrice() {
+        inventory.addWatch("Omega", "Speedmaster", 6000, 3);
+
+        assertEquals(18000, inventory.sellWatch("Speedmaster", 3), DELTA);
+    }
+
+    @Test
+    public void sellWatch_entireStock_leavesStockAtZero() {
+        inventory.addWatch("Omega", "Speedmaster", 6000, 3);
+
+        inventory.sellWatch("Speedmaster", 3);
+
+        assertEquals(0, inventory.getStock("Speedmaster"));
+    }
+
+    @Test
+    public void sellWatch_unknownModel_throws() {
+        inventory.addWatch("Omega", "Speedmaster", 6000, 5);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> inventory.sellWatch("Seamaster", 1));
+    }
+
+    @Test
+    public void sellWatch_moreThanStock_throws() {
+        inventory.addWatch("Omega", "Speedmaster", 6000, 2);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> inventory.sellWatch("Speedmaster", 3));
+    }
+
+    @Test
+    public void sellWatch_moreThanStock_leavesStockUnchanged() {
+        inventory.addWatch("Omega", "Speedmaster", 6000, 2);
+
+        try {
+            inventory.sellWatch("Speedmaster", 3);
+        } catch (IllegalArgumentException expected) {
+            // erwartet
+        }
+
+        assertEquals(2, inventory.getStock("Speedmaster"));
+    }
 }
