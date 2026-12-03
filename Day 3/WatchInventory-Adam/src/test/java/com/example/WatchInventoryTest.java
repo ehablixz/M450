@@ -235,4 +235,11 @@ public class WatchInventoryTest {
         assertThrows(IllegalArgumentException.class,
                 () -> inventory.applyDiscount("PRX", 101));
     }
+
+    // ---------- getStock ----------
+
+    @Test
+    public void getStock_unknownModel_isZero() {
+        assertEquals(0, inventory.getStock("Nautilus"));
+    }
 }
