@@ -65,6 +65,28 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
+			<!-- Stops the build right away if Maven doesn't run on Java 21.
+			     On newer Java, Lombok silently generates nothing (no getters/setters). -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-enforcer-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>require-java-21</id>
+						<goals>
+							<goal>enforce</goal>
+						</goals>
+						<configuration>
+							<rules>
+								<requireJavaVersion>
+									<version>[21,22)</version>
+									<message>This project needs Java 21 (Lombok doesn't work on newer Java). Run: JAVA_HOME=/usr/lib/jvm/java-21-openjdk mvn test   In IntelliJ: File > Project Structure > SDK = 21.</message>
+								</requireJavaVersion>
+							</rules>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
 		</plugins>
 	</build>
 
